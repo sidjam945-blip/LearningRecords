@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Team Learning App</title>
+  <style>
+    body { font-family: Arial; padding: 20px; }
+
+    .team-btn {
+      display: block;
+      width: 250px;
+      padding: 15px;
+      margin: 10px 0;
+      font-size: 18px;
+      cursor: pointer;
+      border-radius: 8px;
+      border: 1px solid #888;
+      background: #f2f2f2;
+    }
+
+    /* PIN Modal */
+    .pin-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      justify-content: center;
+      align-items: center;
+    }
+    .pin-box {
+      background: white;
+      padding: 20px;
+      width: 300px;
+      border-radius: 10px;
+      text-align: center;
+    }
+
+    #learningPage, #managerPage { display: none; margin-top: 20px; }
+
+    table, td, th {
+      border: 1px solid black;
+      border-collapse: collapse;
+      padding: 7px;
+    }
+  </style>
+</head>
+<body>
+
+<h2>Select Team</h2>
+
+<button class="team-btn" onclick="openPin('A')">Team A Learning</button>
+<button class="team-btn" onclick="openPin('B')">Team B Learning</button>
+<button class="team-btn" onclick="openPin('C')">Team C Learning</button>
+<button class="team-btn" onclick="openPin('D')">Team D Learning</button>
+
+<button class="team-btn" style="background:#28a745; color:white;" onclick="openPin('M')">
+  Manager Panel
+</button>
+
+<!-- PIN Modal -->
+<div id="pinModal" class="pin-modal">
+  <div class="pin-box">
+    <h3 id="modalTitle">Enter PIN</h3>
+    <input type="password" id="pinInput" placeholder="Enter PIN"><br><br>
+    <p id="pinError" style="color:red; display:none;">Wrong PIN!</p>
+    <button onclick="checkPin()">Submit</button>
+    <button onclick="closePin()">Cancel</button>
+  </div>
+</div>
+
+<!-- Learning Page -->
+<div id="learningPage">
+  <h2 id="teamTitle"></h2>
+
+  Date: <input type="date" id="date"><br><br>
+  Learning Point: <input type="text" id="point"><br><br>
+  Faculty: <input type="text" id="faculty"><br><br>
+
+  <button onclick="saveData()">Save</button>
+  <button onclick="downloadExcel()">Download Excel</button>
+
+  <h3>Saved Records:</h3>
+  <table id="recordTable">
+    <tr>
+      <th>Date</th>
+      <th>Learning Point</th>
+      <th>Faculty</th>
+    </tr>
+  </table>
+</div>
+
+<!-- Manager Page -->
+<div id="managerPage">
+  <h2>Manager Panel - All Teams Data</h2>
+
+  <table id="managerTable">
+    <tr>
+      <th>Team</th>
+      <th>Date</th>
+      <th>Learning Point</th>
+      <th>Faculty</th>
+    </tr>
+  </table>
+</div>
+
+<script>
+let currentTeam = "";
+let pins = { 
+  A: "1111", 
+  B: "2222", 
+  C: "3333", 
+  D: "4444",
+  M: "9999"
+};
+
+let records = { A: [], B: [], C: [], D: [] };
+
+function openPin(team) {
+  currentTeam = team;
+  document.getElementById("modalTitle").innerText = "Enter PIN for " + (team === "M" ? "Manager" : "Team " + team);
+  document.getElementById("pinInput").value = "";
+  document.getElementById("pinError").style.display = "none";
+  document.getElementById("pinModal").style.display = "flex";
+}
+
+function closePin() {
+  document.getElementById("pinModal").style.display = "none";
+}
+
+function checkPin() {
+  let pin = document.getElementById("pinInput").value;
+
+  if (pin === pins[currentTeam]) {
+    closePin();
+
+    if (currentTeam === "M") {
+      openManager();
+    } else {
+      openLearningPage();
+    }
+
+  } else {
+    document.getElementById("pinError").style.display = "block";
+  }
+}
+
+function openLearningPage() {
+  document.getElementById("managerPage").style.display = "none";
+
+  document.getElementById("teamTitle").innerText = 
+      "Team " + currentTeam + " Learning Page";
+
+  document.getElementById("learningPage").style.display = "block";
+  loadTable();
+}
+
+function saveData() {
+  let date = document.getElementById("date").value;
+  let point = document.getElementById("point").value;
+  let faculty = document.getElementById("faculty").value;
+
+  if (!date || !point || !faculty) return alert("Fill all fields!");
+
+  records[currentTeam].push({ date, point, faculty });
+  loadTable();
+
+  document.getElementById("date").value = "";
+  document.getElementById("point").value = "";
+  document.getElementById("faculty").value = "";
+}
+
+function loadTable() {
+  let table = document.getElementById("recordTable");
+  table.innerHTML = `
+    <tr>
+      <th>Date</th>
+      <th>Learning Point</th>
+      <th>Faculty</th>
+    </tr>
+  `;
+
+  records[currentTeam].forEach(r => {
+    table.innerHTML += `<tr>
+      <td>${r.date}</td>
+      <td>${r.point}</td>
+      <td>${r.faculty}</td>
+    </tr>`;
+  });
+}
+
+function openManager() {
+  document.getElementById("learningPage").style.display = "none";
+  document.getElementById("managerPage").style.display = "block";
+
+  let table = document.getElementById("managerTable");
+  table.innerHTML = `
+    <tr>
+      <th>Team</th>
+      <th>Date</th>
+      <th>Learning Point</th>
+      <th>Faculty</th>
+    </tr>
+  `;
+
+  for (let t in records) {
+    records[t].forEach(r => {
+      table.innerHTML += `
+        <tr>
+          <td>Team ${t}</td>
+          <td>${r.date}</td>
+          <td>${r.point}</td>
+          <td>${r.faculty}</td>
+        </tr>
+      `;
+    });
+  }
+}
+
+function downloadExcel() {
+  let rows = [["Date", "Learning Point", "Faculty"]];
+
+  records[currentTeam].forEach(r => {
+    rows.push([r.date, r.point, r.faculty]);
+  });
+
+  let csv = rows.map(e => e.join(",")).join("\n");
+  let file = document.createElement("a");
+  file.href = "data:text/csv;charset=utf-8," + encodeURI(csv);
+  file.download = `Team_${currentTeam}_Learning.csv`;
+  file.click();
+}
+</script>
+
+<div style="
+  position: fixed;
+  bottom: 5px;
+  width: 100%;
+  text-align: center;
+  font-size: 11px;
+  color: #777;
+">
+  Developer : <b>Abadul Haque</b>
+</div>
+
+</body>
+</html>
